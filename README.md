@@ -46,3 +46,11 @@ Todos os textos, mensagens de validação, datas (`DD/MM/AAAA`), filtros e valor
 A especificação ativa é [`2026-11-26-users-refinements-design.md`](docs/superpowers/specs/2026-11-26-users-refinements-design.md). Os documentos de 2026-11-25 permanecem como histórico da primeira implementação e apontam para essa revisão.
 
 Limitação conhecida: `Date` local não consegue representar o dia civil que foi pulado em fusos com mudanças históricas de calendário, como `Pacific/Apia` em `30/12/2011`. A conversão de datas da tela permanece baseada no calendário local e não lança durante a renderização do seletor.
+
+### Prompt utilizado para criação desse app showcase
+
+```txt
+Read `AGENTS.md` and follow all instructions to inspect our project docs and `sbwb-ds-v2-aggrid`'s bundled LLM documentation in `node_modules`.
+
+First, summarize the exact Spreadsheet module props, column types, and `pt-BR` locale options you found in `sbwb-ds-v2-aggrid/docs`. Then, let's brainstorm the `Cadastro de Usuários` Excel-like screen with realistic Brazilian mock data
+```
