@@ -1,6 +1,6 @@
 import type { CellEditingStartedEvent } from 'ag-grid-community'
 import { useCallback, useEffect, useRef } from 'react'
-import type { FormEventHandler } from 'react'
+import type { InputEventHandler } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import { USER_BINDINGS } from '../grid/user-bindings.ts'
 import type { UserField, UserRecord, UsersFormValues } from '../types.ts'
@@ -8,7 +8,7 @@ import type { UserField, UserRecord, UsersFormValues } from '../types.ts'
 export type PendingGridDraftHandlers = {
   onCellEditingStarted(event: CellEditingStartedEvent<UserRecord>): void
   onCellEditingStopped(): void
-  onInputCapture: FormEventHandler<HTMLDivElement>
+  onInputCapture: InputEventHandler<HTMLDivElement>
 }
 
 type ActiveEdit = {
@@ -120,7 +120,7 @@ export function usePendingGridDraft(
     publishChanged(false)
   }, [publishChanged])
 
-  const onInputCapture = useCallback<FormEventHandler<HTMLDivElement>>((event) => {
+  const onInputCapture = useCallback<InputEventHandler<HTMLDivElement>>((event) => {
     const target = event.target
     if (!(target instanceof HTMLElement) || isIgnoredInput(target)) return
     if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target.isContentEditable)) return

@@ -1,7 +1,23 @@
 .app-select__trigger--cell {
+  box-sizing: border-box;
+  width: 100%;
   @apply sw:h-full sw:min-h-0 sw:rounded-none sw:border-0 sw:px-2 sw:py-0;
 }
 
 .app-datepicker__group--cell {
+  box-sizing: border-box;
+  width: 100%;
   @apply sw:h-full sw:min-h-0 sw:rounded-none sw:border-0;
+}
+
+.app-datepicker__group--cell > input {
+  height: 100%;
+  min-height: 0;
+  align-self: stretch;
+  line-height: normal;
+}
+
+.app-datepicker__group--cell > button {
+  height: 100%;
+  min-height: 0;
 }

@@ -1,4 +1,4 @@
-import { AG_GRID_LOCALE_BR } from '@ag-grid-community/locale'
+import { AG_GRID_LOCALE_PT_BR } from '@ag-grid-community/locale'
 import type { CellEditingStartedEvent, CellEditingStoppedEvent, ColDef, GridApi, GridReadyEvent } from 'ag-grid-community'
 import {
   createImmutableDataAdapter,
@@ -6,7 +6,7 @@ import {
 } from 'sbwb-ds-v2-aggrid'
 import type { DataAcknowledgment, OperationResult, SpreadsheetBinding } from 'sbwb-ds-v2-aggrid'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { FormEventHandler } from 'react'
+import type { InputEventHandler } from 'react'
 import { useFormState, useWatch } from 'react-hook-form'
 import { createUserColumns } from '../grid/user-columns.tsx'
 import type { UserGridControls, UserGridProps } from '../grid/types.ts'
@@ -19,7 +19,7 @@ import { usePendingGridDraft } from './use-pending-grid-draft.ts'
 export type UserGridBinding = {
   hostRef: SpreadsheetBinding<UserRecord>['hostRef']
   gridProps: SpreadsheetBinding<UserRecord>['gridProps']
-  onInputCapture: FormEventHandler<HTMLDivElement>
+  onInputCapture: InputEventHandler<HTMLDivElement>
 }
 
 const EDITABLE_COLUMNS = ['name', 'role', 'birthDate', 'salary'] as const satisfies readonly UserField[]
@@ -258,7 +258,7 @@ export function useUserSpreadsheet(options: UserGridProps): UserGridBinding {
   const gridDefaults = useMemo(() => ({
     getRowId: ({ data }: { data: UserRecord }) => data.id,
     defaultColDef: { minWidth: 140, sortable: true, filter: true, resizable: true },
-    localeText: AG_GRID_LOCALE_BR,
+    localeText: AG_GRID_LOCALE_PT_BR,
     onGridReady: (event: GridReadyEvent<UserRecord>) => {
       apiRef.current = event.api
       tryRevealOrFocus()

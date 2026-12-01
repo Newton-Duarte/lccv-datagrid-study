@@ -1,5 +1,5 @@
 import { Save, Undo } from 'sbwb-icons'
-import { BadgeDot, Button, Text } from '@sbwb-design-system/ui-core'
+import { Button, Text } from '@sbwb-design-system/ui-core'
 import type { ReactElement } from 'react'
 import type { UserFeedback } from '../grid/types.ts'
 
@@ -37,10 +37,10 @@ export function UsersFooter({
           <span><kbd>Tab</kbd> Próxima célula</span>
           <span><kbd>Ctrl+C / V</kbd> Copiar e colar</span>
           <span><kbd>Ctrl+Z</kbd> Desfazer</span>
+          <span><kbd>Ctrl+Y</kbd> Refazer</span>
         </div>
         <div className="users-session-copy">
           {feedback ? <Text variant="body-sm" colorScheme="default" className={feedbackClass(feedback.kind)} role="status" aria-live="polite" aria-atomic="true">{feedback.message}</Text> : null}
-          <Text variant="body-sm" colorScheme="muted">Salvar confirma os dados apenas nesta sessão. Recarregar restaura os dados de exemplo.</Text>
         </div>
       </div>
       <div className="users-footer-actions">
@@ -55,11 +55,6 @@ export function UsersFooter({
           onClick={() => void onSave()}
           aria-describedby={isDirty ? saveDescriptionId : undefined}
         >
-          {isDirty ? (
-            <span className="users-pending-indicator">
-              <BadgeDot colorScheme="warning" size="sm" aria-hidden="true" />
-            </span>
-          ) : null}
           <Save size={17} aria-hidden="true" />
           Salvar alterações
         </Button>

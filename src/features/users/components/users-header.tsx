@@ -15,10 +15,10 @@ export function UsersHeader({ count, onAdd, disabled }: UsersHeaderProps): React
         <div className="users-title-icon" aria-hidden="true"><Person size={24} /></div>
         <div>
           <div className="users-title-line">
-            <Text as="h1" variant="title-md" className="users-title sw:text-[24px] sw:leading-tight">Usuários</Text>
-            <Badge variant="fill" colorScheme="gray" size="md">{count} registros</Badge>
+            <Text as="h1" variant="title-md" className="users-title sw:text-[20px] sw:font-semibold sw:leading-tight">Usuários</Text>
+            <Badge variant="fill" colorScheme="gray" size="sm">{count} registros</Badge>
           </div>
-          <Text variant="body-md" colorScheme="muted">Cadastre e atualize os dados diretamente nas células.</Text>
+          <Text variant="body-md" colorScheme="muted" className="users-subtitle sw:text-xs">Cadastre e atualize os dados diretamente nas células.</Text>
         </div>
       </div>
       <Button type="button" disabled={disabled} onClick={() => void onAdd()}>

@@ -383,6 +383,17 @@ async (page) => {
     await page.setViewportSize({ width: 1440, height: 1000 })
     await fresh()
     await assertGridFitsCard('desktop inicial')
+    const desktopGridHeight = await page.locator('.user-grid-host').evaluate((element) => element.getBoundingClientRect().height)
+    const desktopBottomGutter = await page.evaluate(() => {
+      const card = document.querySelector('.user-card')
+      return card === null ? -1 : window.innerHeight - card.getBoundingClientRect().bottom
+    })
+    assertNear(desktopBottomGutter, 48, 'O gutter inferior desktop deveria manter 3rem')
+    await page.setViewportSize({ width: 1440, height: 760 })
+    const shorterGridHeight = await page.locator('.user-grid-host').evaluate((element) => element.getBoundingClientRect().height)
+    assert(shorterGridHeight < desktopGridHeight - 100, 'A grade desktop deveria responder à altura do viewport, não usar altura fixa')
+    await page.setViewportSize({ width: 1440, height: 1000 })
+    await fresh()
     const initialStorage = await page.evaluate(() => JSON.stringify({
       local: Object.fromEntries(Object.entries(localStorage)),
       session: Object.fromEntries(Object.entries(sessionStorage)),
@@ -394,6 +405,10 @@ async (page) => {
     assert(await page.locator('#users-save-description').count() === 0, 'O rodapé limpo não deveria expor a descrição de alterações pendentes')
     assert(await discard().isDisabled(), 'Descartar deveria começar desabilitado')
     assert(await page.getByText('18 registros', { exact: true }).isVisible(), 'O contador inicial deveria ser 18 registros')
+    assert(await page.locator('.users-keyboard-hints').filter({ hasText: 'Ctrl+Y' }).isVisible(), 'O rodapé deveria expor o atalho Ctrl+Y / Refazer')
+    assert(await page.getByText('Ctrl+Y', { exact: true }).isVisible(), 'O rodapé deveria exibir Ctrl+Y')
+    assert(await page.getByText('Salvar confirma os dados apenas nesta sessão. Recarregar restaura os dados de exemplo.', { exact: true }).count() === 0, 'A explicação antiga de sessão não deveria estar visível')
+    assert(await page.locator('.users-pending-indicator').count() === 0, 'O rodapé não deveria renderizar indicador visual pendente')
     for (const heading of ['Nome', 'Perfil', 'Data de nascimento', 'Salário mensal (R$)']) {
       assert(await page.getByRole('columnheader', { name: heading }).isVisible(), `Cabeçalho ausente: ${heading}`)
     }
@@ -429,11 +444,11 @@ async (page) => {
       }
     })
     assert(desktopMetrics.title !== null, 'O título não foi renderizado como h1')
-    assertNear(desktopMetrics.title.fontSize, 24, 'O título deveria ter 24px')
+    assertNear(desktopMetrics.title.fontSize, 20, 'O título deveria ter 20px')
     assert(desktopMetrics.title.fontWeight === '600', `O título deveria ter peso 600, obteve ${desktopMetrics.title.fontWeight}`)
     assert(desktopMetrics.title.lineHeight <= 31.2, 'O título deveria usar line-height tight')
-    assertNear(desktopMetrics.subtitle, 14, 'O subtítulo deveria ter 14px')
-    assertNear(desktopMetrics.badge, 12, 'O contador deveria ter 12px')
+    assertNear(desktopMetrics.subtitle, 12, 'O subtítulo deveria ter 12px')
+    assertNear(desktopMetrics.badge, 10, 'O contador deveria usar a tipografia própria do Badge sm')
     assert(desktopMetrics.footerText.every((size) => size >= 12), 'Textos e teclas do rodapé deveriam ter no mínimo 12px')
     assertNear(desktopMetrics.gridCell, 14, 'O texto da grade deveria manter o padrão de 14px')
     assertNear(desktopMetrics.headerCell, 14, 'O cabeçalho da grade deveria manter o padrão de 14px')
@@ -539,17 +554,8 @@ async (page) => {
     await waitFor(() => page.getByText('Alterações descartadas', { exact: true }).isVisible(), 'Discard após Undo não anunciou restauração')
     assert((await cellText('user-001', 'name')).includes('Nome confirmado'), 'Discard não restaurou o baseline criado por Save')
     await editText('user-001', 'name', 'Nome do usuário', 'Nome temporário')
-    assert(await page.locator('.users-pending-indicator').count() === 1, 'Uma edição confirmada deveria exibir o indicador pendente')
-    const pendingDot = page.locator('.users-pending-indicator')
-    const pendingDotGeometry = await pendingDot.evaluate((element) => {
-      const parent = element.parentElement
-      const dot = element.getBoundingClientRect()
-      const button = parent?.getBoundingClientRect()
-      return { parentTag: parent?.tagName, dot, button, text: parent?.textContent ?? '' }
-    })
-    assert(pendingDotGeometry.parentTag === 'BUTTON', 'O indicador pendente deveria pertencer ao botão Salvar')
-    assert(pendingDotGeometry.button !== undefined && pendingDotGeometry.dot.left >= pendingDotGeometry.button.left && pendingDotGeometry.dot.right <= pendingDotGeometry.button.right, 'O indicador pendente deveria ficar dentro do botão Salvar')
-    assert((await save().textContent())?.includes('Salvar alterações') === true, 'O indicador pendente deveria permanecer visível junto ao rótulo Salvar')
+    assert(await page.locator('.users-pending-indicator').count() === 0, 'Uma edição confirmada não deveria exibir indicador visual pendente')
+    assert((await save().textContent())?.includes('Salvar alterações') === true, 'O rótulo Salvar deveria permanecer visível')
     assert(await save().getAttribute('aria-describedby') === 'users-save-description', 'O indicador pendente deveria ser a descrição acessível do comando Salvar')
     await clickDiscard('edição temporária')
     await waitFor(() => page.getByText('Alterações descartadas', { exact: true }).isVisible(), 'Discard não anunciou restauração')
@@ -815,6 +821,15 @@ async (page) => {
     await mouseRoleCell.dblclick()
     const mouseRoleEditor = page.locator('button[role="combobox"][aria-label="Perfil"]')
     await assertEditorFitsCell('perfil', mouseRoleCell, mouseRoleEditor)
+    const roleEditorMetrics = await page.evaluate(() => {
+      const cell = document.querySelector('.ag-row[row-id="user-003"] [col-id="role"]')
+      const root = document.querySelector('.user-role-editor')
+      const trigger = document.querySelector('.user-role-editor .app-select__trigger')
+      return [cell, root, trigger].map((element) => element?.getBoundingClientRect().toJSON() ?? null)
+    })
+    assert(roleEditorMetrics.every((box) => box !== null), 'O editor de Perfil não permitiu medir raiz e gatilho')
+    assertNear(roleEditorMetrics[1].height, roleEditorMetrics[0].height - 2, 'A raiz de Perfil deveria preencher a altura útil da célula')
+    assertNear(roleEditorMetrics[2].height, roleEditorMetrics[1].height, 'O gatilho de Perfil deveria preencher a raiz')
     await assertPopupFitsViewport('popup de perfil', page.locator('.user-role-editor__content'))
     await page.getByRole('option', { name: 'Administrador' }).click()
     await waitFor(async () => (await cellText('user-003', 'role')).includes('Administrador'), 'A seleção de perfil por mouse não publicou na linha estável')
@@ -984,6 +999,19 @@ async (page) => {
     await page.keyboard.type('29022000')
     await waitFor(async () => (await calendarDate.inputValue()) === '29/02/2000', 'A preparação do calendário não manteve a data de referência')
     await assertEditorFitsCell('data', cell('user-003', 'birthDate'), page.locator('.app-datepicker__group'))
+    const dateEditorMetrics = await page.evaluate(() => {
+      const cell = document.querySelector('.ag-row[row-id="user-003"] [col-id="birthDate"]')
+      const root = document.querySelector('.user-date-editor-root')
+      const group = document.querySelector('.user-date-editor-root .app-datepicker__group')
+      const input = document.querySelector('.user-date-editor-root .user-date-editor')
+      const button = document.querySelector('.user-date-editor-root .app-datepicker__group button')
+      return [cell, root, group, input, button].map((element) => element?.getBoundingClientRect().toJSON() ?? null)
+    })
+    assert(dateEditorMetrics.every((box) => box !== null), 'O editor de data não permitiu medir raiz e controles')
+    assertNear(dateEditorMetrics[1].height, dateEditorMetrics[0].height - 2, 'A raiz de data deveria preencher a altura útil da célula')
+    assertNear(dateEditorMetrics[2].height, dateEditorMetrics[1].height, 'O grupo de data deveria preencher a raiz')
+    assertNear(dateEditorMetrics[3].height, dateEditorMetrics[2].height, 'O input de data deveria acompanhar a altura do grupo')
+    assertNear(dateEditorMetrics[4].height, dateEditorMetrics[2].height, 'O botão de calendário deveria acompanhar a altura do grupo')
     await page.getByRole('button', { name: 'Abrir calendário' }).click()
     await assertPopupFitsViewport('popup de data desktop', page.locator('.user-date-editor__content'))
     await page.getByRole('button', { name: /^segunda-feira, 14 de fevereiro de 2000/ }).click()
@@ -1067,22 +1095,15 @@ async (page) => {
     await page.screenshot({ path: '/tmp/cadastro-usuarios-narrow.png', fullPage: true })
     await button('Novo usuário').click()
     await waitFor(() => page.getByText('19 registros', { exact: true }).isVisible(), 'O cenário de erro estreito não adicionou a linha')
-    const narrowPendingDot = page.locator('.users-pending-indicator')
-    await waitFor(async () => await narrowPendingDot.isVisible(), 'A edição pendente estreita não exibiu o indicador')
-    const narrowPendingDotGeometry = await narrowPendingDot.evaluate((element) => {
-      const parent = element.parentElement
-      const dot = element.getBoundingClientRect()
-      const button = parent?.getBoundingClientRect()
-      return { parentTag: parent?.tagName, dot, button, text: parent?.textContent ?? '' }
-    })
-    assert(narrowPendingDotGeometry.parentTag === 'BUTTON', 'No viewport estreito, o indicador deveria pertencer ao botão Salvar')
-    assert(narrowPendingDotGeometry.button !== undefined && narrowPendingDotGeometry.dot.left >= narrowPendingDotGeometry.button.left && narrowPendingDotGeometry.dot.right <= narrowPendingDotGeometry.button.right && narrowPendingDotGeometry.dot.top >= narrowPendingDotGeometry.button.top && narrowPendingDotGeometry.dot.bottom <= narrowPendingDotGeometry.button.bottom, 'No viewport estreito, o indicador deveria ficar dentro dos limites do botão Salvar')
+    assert(await page.locator('.users-pending-indicator').count() === 0, 'No viewport estreito, não deveria existir indicador visual pendente')
+    assert(await save().getAttribute('aria-describedby') === 'users-save-description', 'No viewport estreito, a pendência deveria permanecer acessível por descrição')
     await clickSave('estado de erro estreito')
     await waitFor(() => page.locator('[aria-label="Resumo dos erros"]').isVisible(), 'O cenário de erro estreito não revelou o Alert')
     const narrowErrorMetrics = await page.evaluate(() => {
       const alert = document.querySelector('[aria-label="Resumo dos erros"]')?.getBoundingClientRect()
       const card = document.querySelector('.user-card')?.getBoundingClientRect()
       const feedback = document.querySelector('.users-session-copy [role="status"]')
+      const items = [...document.querySelectorAll('[aria-label="Resumo dos erros"] li')]
       const probe = document.createElement('span')
       probe.style.color = 'var(--color-red-600)'
       document.body.append(probe)
@@ -1092,12 +1113,27 @@ async (page) => {
         feedbackColor: feedback === null ? '' : getComputedStyle(feedback).color,
         errorTokenColor: getComputedStyle(probe).color,
         errorToken: getComputedStyle(document.documentElement).getPropertyValue('--color-red-600').trim(),
+        errorItems: items.map((item) => ({
+          fontSize: getComputedStyle(item).fontSize,
+          listStyleType: getComputedStyle(item).listStyleType,
+          width: item.getBoundingClientRect().width,
+          height: item.getBoundingClientRect().height,
+        })),
+        footerBottom: document.querySelector('.users-footer')?.getBoundingClientRect().bottom ?? 0,
+        documentHeight: document.documentElement.scrollHeight,
+        documentWidth: document.documentElement.scrollWidth,
+        footerDocumentBottom: (document.querySelector('.users-footer')?.getBoundingClientRect().bottom ?? 0) + window.scrollY,
+        bottomGap: document.documentElement.scrollHeight - ((document.querySelector('.users-footer')?.getBoundingClientRect().bottom ?? 0) + window.scrollY),
       }
       probe.remove()
       return metrics
     })
     assert(narrowErrorMetrics.alert !== undefined && narrowErrorMetrics.card !== undefined, 'O cenário de erro estreito não permitiu medir Alert e card')
     assert(narrowErrorMetrics.alert.left >= narrowErrorMetrics.card.left - 1 && narrowErrorMetrics.alert.right <= narrowErrorMetrics.card.right + 1, 'O Alert estreito excedeu os limites horizontais do card')
+    assert(narrowErrorMetrics.errorItems.length > 0 && narrowErrorMetrics.errorItems.every((item) => item.fontSize === '12px' && item.listStyleType === 'disc'), 'Os itens do resumo deveriam usar 12px e bullets disc visíveis')
+    assert(narrowErrorMetrics.footerBottom <= narrowErrorMetrics.documentHeight, 'O rodapé não poderia ser cortado após expandir o resumo de erros')
+    assert(narrowErrorMetrics.bottomGap >= 30, 'O gutter inferior mobile deveria permanecer após expandir o resumo de erros')
+    assert(narrowErrorMetrics.documentWidth === 390, 'O erro estreito não deveria criar overflow horizontal global')
     assert(narrowErrorMetrics.errorToken.length > 0 && narrowErrorMetrics.feedbackColor === narrowErrorMetrics.errorTokenColor, 'O feedback de erro não usou a cor semântica real do DS')
     await page.screenshot({ path: '/tmp/cadastro-usuarios-error.png', fullPage: true })
     await clickDiscard('estado de erro estreito')
