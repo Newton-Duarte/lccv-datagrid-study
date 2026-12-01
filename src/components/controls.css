@@ -1,7 +1,7 @@
 .app-select__trigger--cell {
   box-sizing: border-box;
   width: 100%;
-  @apply sw:h-full sw:min-h-0 sw:rounded-none sw:border-0 sw:px-2 sw:py-0;
+  @apply sw:h-full sw:min-h-0 sw:rounded-none sw:border-0 sw:px-4 sw:py-0 sw:text-sm;
 }
 
 .app-datepicker__group--cell {
