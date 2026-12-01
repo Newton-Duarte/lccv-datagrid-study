@@ -15,9 +15,14 @@
   min-height: 0;
   align-self: stretch;
   line-height: normal;
+  font-size: var(--font-size-sm);
 }
 
 .app-datepicker__group--cell > button {
-  height: 100%;
+  width: var(--spacing-5);
+  height: var(--spacing-5);
+  flex: 0 0 var(--spacing-5);
   min-height: 0;
+  min-width: 0;
+  align-self: center;
 }

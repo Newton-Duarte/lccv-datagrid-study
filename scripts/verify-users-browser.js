@@ -830,6 +830,19 @@ async (page) => {
     assert(roleEditorMetrics.every((box) => box !== null), 'O editor de Perfil não permitiu medir raiz e gatilho')
     assertNear(roleEditorMetrics[1].height, roleEditorMetrics[0].height - 2, 'A raiz de Perfil deveria preencher a altura útil da célula')
     assertNear(roleEditorMetrics[2].height, roleEditorMetrics[1].height, 'O gatilho de Perfil deveria preencher a raiz')
+    const roleEditorStyle = await page.evaluate(() => {
+      const trigger = document.querySelector('.user-role-editor .app-select__trigger')
+      if (trigger === null) return null
+      const style = getComputedStyle(trigger)
+      return {
+        fontSize: style.fontSize,
+        paddingLeft: style.paddingLeft,
+        paddingRight: style.paddingRight,
+      }
+    })
+    assert(roleEditorStyle !== null, 'O gatilho de Perfil não permitiu medir densidade tipográfica')
+    assert(roleEditorStyle.fontSize === '14px', 'O gatilho de Perfil deveria usar fonte de 14px')
+    assert(roleEditorStyle.paddingLeft === '16px' && roleEditorStyle.paddingRight === '16px', 'O gatilho de Perfil deveria usar 16px de respiro horizontal')
     await assertPopupFitsViewport('popup de perfil', page.locator('.user-role-editor__content'))
     await page.getByRole('option', { name: 'Administrador' }).click()
     await waitFor(async () => (await cellText('user-003', 'role')).includes('Administrador'), 'A seleção de perfil por mouse não publicou na linha estável')
@@ -1011,7 +1024,39 @@ async (page) => {
     assertNear(dateEditorMetrics[1].height, dateEditorMetrics[0].height - 2, 'A raiz de data deveria preencher a altura útil da célula')
     assertNear(dateEditorMetrics[2].height, dateEditorMetrics[1].height, 'O grupo de data deveria preencher a raiz')
     assertNear(dateEditorMetrics[3].height, dateEditorMetrics[2].height, 'O input de data deveria acompanhar a altura do grupo')
-    assertNear(dateEditorMetrics[4].height, dateEditorMetrics[2].height, 'O botão de calendário deveria acompanhar a altura do grupo')
+    const dateEditorStyle = await page.evaluate(() => {
+      const group = document.querySelector('.user-date-editor-root .app-datepicker__group')
+      const input = document.querySelector('.user-date-editor-root .user-date-editor')
+      const button = document.querySelector('.user-date-editor-root .app-datepicker__group button')
+      if (group === null || input === null || button === null) return null
+      const groupBox = group.getBoundingClientRect()
+      const inputBox = input.getBoundingClientRect()
+      const buttonBox = button.getBoundingClientRect()
+      return {
+        inputFontSize: getComputedStyle(input).fontSize,
+        inputShadow: getComputedStyle(input).boxShadow,
+        groupShadow: getComputedStyle(group).boxShadow,
+        groupBox: groupBox.toJSON(),
+        inputBox: inputBox.toJSON(),
+        buttonBox: buttonBox.toJSON(),
+      }
+    })
+    assert(dateEditorStyle !== null, 'O editor de data não permitiu medir foco e densidade')
+    assert(dateEditorStyle.inputFontSize === '14px', 'O input de data deveria acompanhar a fonte do editor nativo')
+    assert(dateEditorStyle.inputShadow === 'none' && dateEditorStyle.groupShadow === 'none', 'O editor de data não deveria duplicar o anel de foco interno')
+    assertNear(dateEditorStyle.buttonBox.width, 20, 'O botão de calendário deveria manter o tamanho compacto')
+    assertNear(dateEditorStyle.buttonBox.height, 20, 'O botão de calendário deveria manter o tamanho compacto')
+    assertNear(
+      dateEditorStyle.buttonBox.y + dateEditorStyle.buttonBox.height / 2,
+      dateEditorStyle.groupBox.y + dateEditorStyle.groupBox.height / 2,
+      'O botão de calendário deveria ficar centralizado no grupo',
+    )
+    assertNear(
+      dateEditorStyle.buttonBox.y + dateEditorStyle.buttonBox.height / 2,
+      dateEditorStyle.inputBox.y + dateEditorStyle.inputBox.height / 2,
+      'O botão de calendário deveria ficar centralizado no input',
+    )
+    assert(dateEditorStyle.inputBox.width >= 100, 'O input de data deveria manter espaço para DD/MM/AAAA na largura útil')
     await page.getByRole('button', { name: 'Abrir calendário' }).click()
     await assertPopupFitsViewport('popup de data desktop', page.locator('.user-date-editor__content'))
     await page.getByRole('button', { name: /^segunda-feira, 14 de fevereiro de 2000/ }).click()

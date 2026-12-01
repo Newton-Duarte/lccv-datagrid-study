@@ -174,6 +174,14 @@
   outline-offset: 1px;
 }
 
+.user-page .user-date-editor-root .app-datepicker__group--cell:focus-within {
+  box-shadow: none;
+}
+
+.user-page .user-date-editor-root .app-datepicker__group--cell > input:focus-visible {
+  box-shadow: none;
+}
+
 .user-page :is(button, input, select, [contenteditable='true']):focus-visible {
   @apply sw:outline-none sw:ring-2 sw:ring-brand-500 sw:ring-offset-1;
 }
