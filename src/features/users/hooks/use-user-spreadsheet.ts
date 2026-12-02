@@ -257,7 +257,13 @@ export function useUserSpreadsheet(options: UserGridProps): UserGridBinding {
 
   const gridDefaults = useMemo(() => ({
     getRowId: ({ data }: { data: UserRecord }) => data.id,
-    defaultColDef: { minWidth: 140, sortable: true, filter: true, resizable: true },
+    defaultColDef: {
+      minWidth: 140,
+      sortable: true,
+      filter: true,
+      resizable: true,
+      cellClass: 'user-editor-cell',
+    },
     localeText: AG_GRID_LOCALE_PT_BR,
     onGridReady: (event: GridReadyEvent<UserRecord>) => {
       apiRef.current = event.api

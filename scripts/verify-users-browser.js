@@ -466,6 +466,115 @@ async (page) => {
     assert(await page.locator('.user-savebar').count() === 0, 'O banner antigo de status não deveria existir')
     assert(await page.getByText('Selecione células para preencher, limpar e desfazer operações.', { exact: true }).count() === 0, 'A legenda antiga da seleção não deveria existir')
 
+    await fresh()
+    const emptyNameCell = cell('user-001', 'name')
+    await emptyNameCell.dblclick()
+    const emptyNameEditor = page.getByRole('textbox', { name: 'Nome do usuário', exact: true })
+    await emptyNameEditor.fill('')
+    await emptyNameEditor.press('Enter')
+    await waitFor(async () => !(await save().isDisabled()), 'Limpar o Nome deveria criar um rascunho')
+    await emptyNameCell.click()
+    const emptyNameGeometry = await page.evaluate(() => {
+      const cell = document.querySelector('.ag-row[row-id="user-001"] [col-id="name"]')
+      const content = cell?.querySelector('[data-sbwb-cell="true"]')
+      const handle = cell?.querySelector('[data-sbwb-handle]')
+      const box = (element) => element?.getBoundingClientRect() ?? null
+      return { cell: box(cell), content: box(content), handle: box(handle) }
+    })
+    assert(emptyNameGeometry.cell !== null && emptyNameGeometry.content !== null && emptyNameGeometry.handle !== null, 'O Nome vazio não expôs a geometria da célula e do handle')
+    assertNear(emptyNameGeometry.content.height, emptyNameGeometry.cell.height - 2, 'O conteúdo vazio deveria preencher a altura útil da célula')
+    assertNear(emptyNameGeometry.handle.right, emptyNameGeometry.cell.right, 'O handle vazio deveria encostar no canto direito da célula')
+    assertNear(emptyNameGeometry.handle.bottom, emptyNameGeometry.cell.bottom, 'O handle vazio deveria encostar no canto inferior da célula')
+    await clickDiscard('Nome vazio e handle')
+
+    await fresh()
+    await cell('user-001', 'name').dblclick()
+    const focusNameEditor = page.getByRole('textbox', { name: 'Nome do usuário', exact: true })
+    const focusNameStyle = await page.evaluate(() => {
+      const input = document.querySelector('input[aria-label="Nome do usuário"]')
+      const cell = input?.closest('.ag-cell')
+      return input === null || cell === null ? null : {
+        inputShadow: getComputedStyle(input).boxShadow,
+        inputBorder: getComputedStyle(input).border,
+        inputRadius: getComputedStyle(input).borderRadius,
+        cellShadow: getComputedStyle(cell).boxShadow,
+        cellBorder: getComputedStyle(cell).border,
+      }
+    })
+    assert(focusNameStyle !== null, 'Não foi possível medir o foco do editor de Nome')
+    assert(focusNameStyle.inputShadow === 'none' && focusNameStyle.inputBorder.includes('none') && focusNameStyle.inputRadius === '0px', 'O editor de Nome deveria usar um único foco externo')
+    assert(focusNameStyle.cellShadow === 'none' && focusNameStyle.cellBorder.includes('rgb(14, 165, 233)'), 'A célula de Nome deveria manter somente a borda externa azul')
+    await focusNameEditor.press('Escape')
+
+    await cell('user-001', 'role').dblclick()
+    const focusRoleTrigger = page.locator('button[aria-label="Perfil"]')
+    await waitFor(() => page.locator('.user-role-editor__content [role="option"]').first().isVisible(), 'O editor de Perfil não abriu para medir o foco comum')
+    await focusRoleTrigger.focus()
+    const focusRoleStyle = await page.evaluate(() => {
+      const trigger = document.querySelector('button[aria-label="Perfil"]')
+      const cell = trigger?.closest('.ag-cell')
+      return trigger === null || cell === null ? null : {
+        activeOptionFocusVisible: document.activeElement?.matches('[role="option"]:focus-visible') === true,
+        triggerShadow: getComputedStyle(trigger).boxShadow,
+        cellShadow: getComputedStyle(cell).boxShadow,
+        cellBorder: getComputedStyle(cell).border,
+      }
+    })
+    assert(focusRoleStyle !== null, 'Não foi possível medir o foco do editor de Perfil')
+    assert(focusRoleStyle.activeOptionFocusVisible && focusRoleStyle.triggerShadow === 'none' && focusRoleStyle.cellShadow === 'none' && focusRoleStyle.cellBorder.includes('rgb(14, 165, 233)'), 'O editor de Perfil deveria compartilhar o foco externo azul sem sombra duplicada')
+    await focusRoleTrigger.press('Escape')
+    await waitFor(async () => !(await focusRoleTrigger.isVisible()), 'Escape não fechou o editor de Perfil após medir o foco')
+
+    await cell('user-001', 'birthDate').dblclick()
+    const focusDateInput = page.getByRole('textbox', { name: 'Data de nascimento', exact: true })
+    const focusDateStyle = await page.evaluate(() => {
+      const input = document.querySelector('input[aria-label="Data de nascimento"]')
+      const group = document.querySelector('.app-datepicker__group--cell')
+      const cell = input?.closest('.ag-cell')
+      return input === null || group === null || cell === null ? null : {
+        inputShadow: getComputedStyle(input).boxShadow,
+        groupShadow: getComputedStyle(group).boxShadow,
+        cellShadow: getComputedStyle(cell).boxShadow,
+        cellBorder: getComputedStyle(cell).border,
+      }
+    })
+    assert(focusDateStyle !== null, 'Não foi possível medir o foco do editor de data')
+    assert(focusDateStyle.inputShadow === 'none' && focusDateStyle.groupShadow === 'none' && focusDateStyle.cellShadow === 'none' && focusDateStyle.cellBorder.includes('rgb(14, 165, 233)'), 'O editor de data deveria compartilhar o foco externo azul sem sombra duplicada')
+    const calendarTrigger = page.getByRole('button', { name: 'Abrir calendário', exact: true })
+    await calendarTrigger.focus()
+    const calendarTriggerStyle = await page.evaluate(() => {
+      const trigger = document.querySelector('button[aria-label="Abrir calendário"]')
+      return trigger === null ? null : { focusVisible: trigger.matches(':focus-visible'), shadow: getComputedStyle(trigger).boxShadow }
+    })
+    assert(calendarTriggerStyle?.focusVisible === true && calendarTriggerStyle.shadow !== 'none', 'O gatilho do calendário deveria manter seu foco visível próprio')
+    await focusDateInput.press('Escape')
+    await waitFor(async () => !(await focusDateInput.isVisible()), 'Escape não fechou o editor de data após medir o foco')
+
+    await cell('user-001', 'salary').dblclick()
+    const focusSalaryEditor = page.getByRole('textbox', { name: 'Salário mensal em reais', exact: true })
+    const focusSalaryStyle = await page.evaluate(() => {
+      const input = document.querySelector('input[aria-label="Salário mensal em reais"]')
+      const cell = input?.closest('.ag-cell')
+      return input === null || cell === null ? null : {
+        inputShadow: getComputedStyle(input).boxShadow,
+        inputBorder: getComputedStyle(input).border,
+        inputRadius: getComputedStyle(input).borderRadius,
+        cellShadow: getComputedStyle(cell).boxShadow,
+        cellBorder: getComputedStyle(cell).border,
+      }
+    })
+    assert(focusSalaryStyle !== null, 'Não foi possível medir o foco do editor de salário')
+    assert(focusSalaryStyle.inputShadow === 'none' && focusSalaryStyle.inputBorder.includes('none') && focusSalaryStyle.inputRadius === '0px' && focusSalaryStyle.cellShadow === 'none' && focusSalaryStyle.cellBorder.includes('rgb(14, 165, 233)'), 'O editor de salário deveria compartilhar o foco externo azul sem sombra duplicada')
+    await focusSalaryEditor.press('Escape')
+    await waitFor(async () => !(await focusSalaryEditor.isVisible()), 'Escape não fechou o editor de salário após medir o foco')
+
+    await button('Novo usuário').focus()
+    const toolbarFocus = await page.evaluate(() => {
+      const target = document.querySelector('.users-header button')
+      return target === null ? null : { focusVisible: target.matches(':focus-visible'), shadow: getComputedStyle(target).boxShadow }
+    })
+    assert(toolbarFocus?.focusVisible === true && toolbarFocus.shadow !== 'none', 'O foco dos controles fora da grade deveria manter o anel da página')
+
     await cell('user-001', 'name').dblclick()
     const unchangedEditor = page.getByRole('textbox', { name: 'Nome do usuário', exact: true })
     assert(await save().isDisabled(), 'Abrir sem alterar deve manter Salvar desabilitado')
@@ -695,6 +804,17 @@ async (page) => {
     assert(await firstInvalidName.getAttribute('aria-invalid') === 'true', 'A primeira célula inválida não expôs aria-invalid=true')
     const firstDescriptionId = await firstInvalidName.getAttribute('aria-describedby')
     assert(firstDescriptionId !== null && await page.locator(`#${firstDescriptionId}`).isVisible(), 'A primeira célula inválida não apontou para uma descrição visível')
+    await firstInvalidName.click()
+    const invalidCueStyle = await firstInvalidName.evaluate((element) => {
+      const after = getComputedStyle(element, '::after')
+      return {
+        shadow: getComputedStyle(element).boxShadow,
+        afterContent: after.content,
+        afterBackground: after.backgroundColor,
+        afterHeight: after.height,
+      }
+    })
+    assert(invalidCueStyle.shadow.includes('220, 38, 38') || (invalidCueStyle.afterContent === '""' && invalidCueStyle.afterBackground.includes('220, 38, 38') && invalidCueStyle.afterHeight === '2px'), 'A célula inválida selecionada deveria manter o indicador vermelho inferior')
     const firstInvalidDate = cell(blankDraftA, 'birthDate')
     await firstInvalidDate.click()
     assert(await firstInvalidDate.getAttribute('aria-invalid') === 'true', 'A célula inválida subsequente não expôs aria-invalid=true')

@@ -93,7 +93,7 @@ export function createUserColumns(
       cellEditorParams: { inputAriaLabel: 'Salário mensal em reais' },
       cellRendererParams: { renderContent: renderCell() },
       valueFormatter: ({ value }) => typeof value === 'number' && Number.isFinite(value) ? BRL_FORMAT.format(value) : '',
-      cellClass: 'ag-right-aligned-cell',
+      cellClass: ['user-editor-cell', 'ag-right-aligned-cell'],
       cellClassRules: invalidRules('salary'),
       tooltipValueGetter: ({ data }) => getFieldError(data?.id, 'salary'),
     },

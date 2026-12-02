@@ -13,5 +13,5 @@ export function UserCellContent({
   params: UserCellRendererParams
 }): ReactElement {
   const value = params.valueFormatted ?? params.value ?? ''
-  return <span>{String(value)}</span>
+  return <span className="user-cell-content">{String(value)}</span>
 }

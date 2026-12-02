@@ -30,5 +30,9 @@ export function FirstKeyTextEditor<TData>(props: SpreadsheetTextEditorProps<TDat
     onValueChange(eventKeySeed)
   }, [initialValue, cellStartedEdit, eventKey, eventKeySeed, onValueChange])
 
-  return <SpreadsheetTextEditor {...props} value={initialValue} />
+  return (
+    <div className="user-text-editor">
+      <SpreadsheetTextEditor {...props} value={initialValue} />
+    </div>
+  )
 }

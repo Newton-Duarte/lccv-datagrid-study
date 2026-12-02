@@ -92,6 +92,7 @@
   min-height: 20rem;
   margin: 0 1.625rem;
   overflow: hidden;
+  --ag-cell-editing-shadow: none;
   @apply sw:rounded-md;
 }
 
@@ -123,6 +124,31 @@
 .user-date-editor-root .app-datepicker__group--cell {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.user-text-editor {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.user-editor-cell {
+  --ag-input-focus-shadow: none;
+  --ag-input-focus-border: none;
+  --ag-input-border-radius: 0;
+}
+
+.user-role-editor .app-select__trigger--cell:focus-visible,
+.user-date-editor-root .app-datepicker__group--cell:focus-within,
+.user-date-editor-root .app-datepicker__group--cell > input:focus-visible {
+  box-shadow: none;
+}
+
+.user-cell-content {
+  display: block;
+  min-height: 1lh;
 }
 
 .users-footer {
@@ -169,20 +195,22 @@
   @apply sw:bg-red-50;
 }
 
+.user-grid-host .user-grid-cell--invalid::after {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  height: 2px;
+  content: '';
+  pointer-events: none;
+  background: var(--color-red-600);
+}
+
 .user-date-editor[aria-invalid='true'] {
   outline: 2px solid var(--color-red-600);
   outline-offset: 1px;
 }
 
-.user-page .user-date-editor-root .app-datepicker__group--cell:focus-within {
-  box-shadow: none;
-}
-
-.user-page .user-date-editor-root .app-datepicker__group--cell > input:focus-visible {
-  box-shadow: none;
-}
-
-.user-page :is(button, input, select, [contenteditable='true']):focus-visible {
+.user-page :is(.users-header, .users-footer) :is(button, input, select, [contenteditable='true']):focus-visible {
   @apply sw:outline-none sw:ring-2 sw:ring-brand-500 sw:ring-offset-1;
 }
 
