@@ -47,6 +47,8 @@ A especificação ativa é [`2026-11-26-users-refinements-design.md`](docs/super
 
 Limitação conhecida: `Date` local não consegue representar o dia civil que foi pulado em fusos com mudanças históricas de calendário, como `Pacific/Apia` em `30/12/2011`. A conversão de datas da tela permanece baseada no calendário local e não lança durante a renderização do seletor.
 
+O [relatório da integração com sbwb-ds-v2-aggrid](docs/reviews/2026-12-02-sbwb-ds-v2-aggrid-integration-review.md) reúne os pontos positivos, os contornos da versão avaliada e as melhorias recomendadas para a biblioteca, o design system e este showcase.
+
 ### Prompt utilizado para criação desse app showcase
 
 ```txt
