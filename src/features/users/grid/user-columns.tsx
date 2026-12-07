@@ -1,35 +1,15 @@
 import type { ColDef } from 'ag-grid-community'
 import {
   SpreadsheetNumberEditor,
+  SpreadsheetTextEditor,
 } from 'sbwb-ds-v2-aggrid'
-import type { SpreadsheetCellRendererParams } from 'sbwb-ds-v2-aggrid'
 import { BRL_FORMAT } from '../../../utils/currency.ts'
 import { formatDateBR } from '../../../utils/date.ts'
 import { DateEditor } from '../components/editors/date-editor.tsx'
 import { RoleEditor } from '../components/editors/role-editor.tsx'
-import { UserCellContent } from '../components/user-cell-content.tsx'
-import { FirstKeyTextEditor } from '../components/editors/first-key-text-editor.tsx'
-import type { UserField, UserRecord } from '../types.ts'
+import type { UserRecord } from '../types.ts'
 
-type UserCellRendererParams = Pick<
-  SpreadsheetCellRendererParams<UserRecord, unknown>,
-  'eGridCell' | 'value' | 'valueFormatted'
->
-
-export function createUserColumns(
-  getFieldError: (rowId: string | undefined, field: UserField) => string | undefined,
-): ColDef<UserRecord>[] {
-  const renderCell = () => (params: SpreadsheetCellRendererParams<UserRecord, unknown>) => (
-    <UserCellContent
-      params={params as UserCellRendererParams}
-    />
-  )
-
-  const invalidRules = (field: UserField) => ({
-    'user-grid-cell--invalid': ({ data }: { data: UserRecord | undefined }) =>
-      getFieldError(data?.id, field) !== undefined,
-  })
-
+export function createUserColumns(): ColDef<UserRecord>[] {
   return [
     {
       field: 'name',
@@ -38,11 +18,8 @@ export function createUserColumns(
       editable: true,
       flex: 1,
       minWidth: 260,
-      cellEditor: FirstKeyTextEditor<UserRecord>,
+      cellEditor: SpreadsheetTextEditor<UserRecord>,
       cellEditorParams: { inputAriaLabel: 'Nome do usuário' },
-      cellRendererParams: { renderContent: renderCell() },
-      cellClassRules: invalidRules('name'),
-      tooltipValueGetter: ({ data }) => getFieldError(data?.id, 'name'),
     },
     {
       field: 'role',
@@ -54,9 +31,6 @@ export function createUserColumns(
       maxWidth: 220,
       cellEditor: RoleEditor,
       cellEditorParams: { inputAriaLabel: 'Perfil' },
-      cellRendererParams: { renderContent: renderCell() },
-      cellClassRules: invalidRules('role'),
-      tooltipValueGetter: ({ data }) => getFieldError(data?.id, 'role'),
     },
     {
       field: 'birthDate',
@@ -68,16 +42,7 @@ export function createUserColumns(
       maxWidth: 190,
       cellEditor: DateEditor,
       cellEditorParams: { inputAriaLabel: 'Data de nascimento' },
-      suppressKeyboardEvent: ({ event, editing }) => editing
-        && event.key === 'Enter'
-        && !event.ctrlKey
-        && !event.metaKey
-        && !event.altKey
-        && !event.shiftKey,
-      cellRendererParams: { renderContent: renderCell() },
       valueFormatter: ({ value }) => formatDateBR(typeof value === 'string' ? value : ''),
-      cellClassRules: invalidRules('birthDate'),
-      tooltipValueGetter: ({ data }) => getFieldError(data?.id, 'birthDate'),
     },
     {
       field: 'salary',
@@ -91,11 +56,8 @@ export function createUserColumns(
       cellDataType: 'number',
       cellEditor: SpreadsheetNumberEditor<UserRecord>,
       cellEditorParams: { inputAriaLabel: 'Salário mensal em reais' },
-      cellRendererParams: { renderContent: renderCell() },
       valueFormatter: ({ value }) => typeof value === 'number' && Number.isFinite(value) ? BRL_FORMAT.format(value) : '',
       cellClass: ['user-editor-cell', 'ag-right-aligned-cell'],
-      cellClassRules: invalidRules('salary'),
-      tooltipValueGetter: ({ data }) => getFieldError(data?.id, 'salary'),
     },
   ] as ColDef<UserRecord>[]
 }

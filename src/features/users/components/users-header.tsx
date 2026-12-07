@@ -1,14 +1,15 @@
 import { Add, Person } from 'sbwb-icons'
 import { Badge, Button, Text } from '@sbwb-design-system/ui-core'
-import type { ReactElement } from 'react'
+import type { ReactElement, Ref } from 'react'
 
 export type UsersHeaderProps = {
   count: number
   onAdd(): Promise<void>
   disabled: boolean
+  addRef: Ref<HTMLButtonElement>
 }
 
-export function UsersHeader({ count, onAdd, disabled }: UsersHeaderProps): ReactElement {
+export function UsersHeader({ count, onAdd, disabled, addRef }: UsersHeaderProps): ReactElement {
   return (
     <header className="users-header">
       <div className="users-title-group">
@@ -21,7 +22,7 @@ export function UsersHeader({ count, onAdd, disabled }: UsersHeaderProps): React
           <Text variant="body-md" colorScheme="muted" className="users-subtitle sw:text-xs">Cadastre e atualize os dados diretamente nas células.</Text>
         </div>
       </div>
-      <Button type="button" disabled={disabled} onClick={() => void onAdd()}>
+      <Button ref={addRef} type="button" disabled={disabled} onClick={() => void onAdd()}>
         <Add size={18} aria-hidden="true" />
         Novo usuário
       </Button>

@@ -1,23 +1,38 @@
 import { createSpreadsheetNumberParser } from 'sbwb-ds-v2-aggrid'
 import type { ColumnBinding, SpreadsheetNumberParser } from 'sbwb-ds-v2-aggrid'
-import { USER_ROLES } from '../constants.ts'
+import { USER_ROLES, USER_VALIDATION_MESSAGES } from '../constants.ts'
 import type { UserRecord, UserRole } from '../types.ts'
 import { isValidIsoDate, parseDateInput } from '../../../utils/date.ts'
 
-const parseName = ({ input }: { input: unknown }) =>
-  typeof input === 'string'
-    ? { ok: true as const, value: input }
-    : { ok: false as const, message: 'Nome deve ser um texto.' }
+const parseName: NonNullable<ColumnBinding<UserRecord>['parse']> = ({ input, source }) => {
+  if (typeof input !== 'string') return { ok: false, message: 'Nome deve ser um texto.' }
+  if (source === 'edit' && input.trim() === '') {
+    return { ok: false, message: USER_VALIDATION_MESSAGES.nameRequired }
+  }
+  return { ok: true, value: input }
+}
 
-const parseRole = (input: unknown) => {
+export const parseRole = (input: unknown) => {
   if (typeof input !== 'string') return { ok: false as const, message: 'Perfil inválido.' }
   if (input === '') return { ok: true as const, value: '' as const }
   if (USER_ROLES.includes(input as UserRole)) return { ok: true as const, value: input as UserRole }
   return { ok: false as const, message: 'Selecione um perfil válido.' }
 }
 
-export const SALARY_PARSER: SpreadsheetNumberParser<UserRecord> =
-  createSpreadsheetNumberParser<UserRecord>({ locale: 'pt-BR' })
+const parseLocalizedSalary = createSpreadsheetNumberParser<UserRecord>({ locale: 'pt-BR' })
+
+export const SALARY_PARSER: SpreadsheetNumberParser<UserRecord> = createSpreadsheetNumberParser({
+  locale: parseLocalizedSalary.locale,
+  parse: (context) => {
+    const parsed = parseLocalizedSalary(context)
+    if (!parsed.ok || context.source !== 'edit') return parsed
+    if (parsed.value === null) return { ok: false, message: USER_VALIDATION_MESSAGES.salaryRequired }
+    if (typeof parsed.value === 'number' && parsed.value < 0) {
+      return { ok: false, message: USER_VALIDATION_MESSAGES.salaryNonnegative }
+    }
+    return parsed
+  },
+})
 
 export const USER_BINDINGS: readonly ColumnBinding<UserRecord>[] = [
   {

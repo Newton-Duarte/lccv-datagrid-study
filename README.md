@@ -32,18 +32,20 @@ O app importa `DataGrid`, `useSpreadsheet`, `createImmutableDataAdapter`, editor
 - `src/features/users/types.ts`, `constants.ts`, `utils/user-record.ts` e `schema.ts` definem o domínio, IDs estáveis, drafts, clones e validação da planilha completa no Save.
 - `src/utils/date.ts` e `src/utils/currency.ts` concentram conversões de calendário local, parsing `pt-BR` e formatação BRL.
 - `src/features/users/grid/user-bindings.ts` conecta os IDs `name`, `role`, `birthDate` e `salary` a leitura, parsing e escrita imutável. O adaptador publica operações de Spreadsheet sincronamente pelo ID, nunca pelo índice visual.
-- `useUserSpreadsheet` concentra o adapter, projeção, colunas, ciclo de vida público e foco; `usePendingGridDraft` detecta rascunhos ativos sem escrever texto bruto no formulário. `UserGrid` só renderiza o host e `DataGrid`.
+- `useUserSpreadsheet` concentra o adaptador, a projeção, as colunas e o foco. `useUsersForm` observa o estado público do editor com `useSyncExternalStore` e usa `useFieldArray` para adicionar linhas. `UserGrid` renderiza o host e `DataGrid`.
 - `users-header`, `users-footer` e `users-error-summary` compõem o shell ERP com componentes DS; o footer abriga atalhos, feedback de sessão e `Descartar`/`Salvar alterações`, e o Alert lista erros visíveis com IDs acessíveis.
 
 ## Edição e confirmação
 
 Editar uma célula publica o valor aceito diretamente no formulário e mantém histórico local de seleção, copiar/colar, preenchimento, limpar, desfazer e refazer. Um rascunho alterado ainda em edição habilita as ações, mas abrir uma célula sem alterar não habilita nada. `Novo usuário` cria uma linha com ID novo, `Visualizador` e salário nulo; limpa filtros/ordenação para revelá-la e abre o editor de Nome.
 
-`Salvar alterações` termina o editor ativo, captura e valida um clone completo da planilha e, se válido, avança o baseline em memória com `resetDefaultValues`. `Descartar` cancela o editor, restaura todas as linhas do último baseline salvo e sincroniza o histórico externo. Ambos ficam desabilitados quando não há alteração nem rascunho alterado; abrir um editor sem modificar seu valor não habilita as ações. Salvar confirma somente nesta sessão: recarregar a página restaura os dados de exemplo e não há chamadas de API ou escrita em `localStorage`.
+`Salvar alterações` aguarda a conclusão do editor. Com edição aplicada ou valor inalterado, captura e valida um clone da planilha e atualiza o baseline em memória com `resetDefaultValues`. A edição de Nome exige texto com pelo menos um caractere diferente de espaço. A edição de Salário mensal exige um número maior ou igual a zero. Um rascunho inválido permanece aberto para correção, e `Esc` cancela só a edição da célula. O resumo e as descrições acessíveis usam os valores conferidos pelo resolver, identificados por linha e coluna.
+
+`Descartar` cancela o editor, restaura os valores e as linhas do último baseline e limpa o histórico de Desfazer e Refazer. A grade mantém filtros, ordenação e larguras. As ações de salvar e descartar ficam desabilitadas com a planilha limpa. Ao recarregar a página, os dados de exemplo voltam.
 
 Todos os textos, mensagens de validação, datas (`DD/MM/AAAA`), filtros e valores monetários usam português brasileiro. No celular, o shell se reorganiza e a grade mantém rolagem horizontal própria.
 
-A especificação ativa é [`2026-11-26-users-refinements-design.md`](docs/superpowers/specs/2026-11-26-users-refinements-design.md). Os documentos de 2026-11-25 permanecem como histórico da primeira implementação e apontam para essa revisão.
+A migração dos contratos públicos está descrita na [especificação de integração](context/features/datagrid-integration-migration-spec.md). O [design da tela](docs/superpowers/specs/2026-11-26-users-refinements-design.md) descreve o layout e as interações da planilha.
 
 Limitação conhecida: `Date` local não consegue representar o dia civil que foi pulado em fusos com mudanças históricas de calendário, como `Pacific/Apia` em `30/12/2011`. A conversão de datas da tela permanece baseada no calendário local e não lança durante a renderização do seletor.
 

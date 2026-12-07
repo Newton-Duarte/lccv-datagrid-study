@@ -12,10 +12,10 @@ Build a single main screen matching our standard list layout:
    - **Save/Discard:** `Salvar alterações` validates the whole sheet and updates the saved baseline; `Descartar` restores the last saved version. Manage pending changes with React Hook Form, Zod, and `zodResolver`.
 
 2. **Excel-Like DataGrid Columns (No Actions Column):**
-   - **Nome (`name`):** Editable text cell (required).
+   - **Nome (`name`):** Editable text cell. Completing an inline edit requires at least one non-whitespace character.
    - **Perfil (`role`):** Editable select dropdown cell (`Administrador`, `Editor`, `Visualizador`).
    - **Data de nascimento (`birthDate`):** Editable date cell formatted as `DD/MM/YYYY` (`pt-BR`).
-   - **Salário mensal (R$) (`salary`):** Editable gross monthly salary, stored as a number and displayed as BRL with `pt-BR` separators and two decimal places (e.g., `R$ 5.420,50`). Reject negative salaries and malformed input; permit an empty draft while completing a new row, but require a salary when saving.
+   - **Salário mensal (R$) (`salary`):** Editable gross monthly salary, stored as a number and displayed as BRL with `pt-BR` separators and two decimal places (e.g., `R$ 5.420,50`). Completing an inline edit requires a valid nonnegative salary. Newly added rows can start with an empty salary, and Save validates the entire sheet.
 
 3. **Spreadsheet Behavior:**
    - Connect the library's `useSpreadsheet` hook (cell range selection, keyboard navigation with Arrow/Enter/Tab keys, copy/paste, and direct cell editing).

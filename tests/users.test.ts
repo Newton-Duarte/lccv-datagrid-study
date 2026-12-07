@@ -9,7 +9,7 @@ import {
 import type { UserRecord, UsersFormValues } from '../src/features/users/types.ts'
 import { usersFormSchema } from '../src/features/users/schema.ts'
 import { SALARY_PARSER, USER_BINDINGS } from '../src/features/users/grid/user-bindings.ts'
-import { isVisibleUserError } from '../src/features/users/utils/validation.ts'
+import { createUserValidator, isVisibleUserError } from '../src/features/users/utils/validation.ts'
 import { BRL_FORMAT } from '../src/utils/currency.ts'
 import { formatDateBR, parseDateInput } from '../src/utils/date.ts'
 
@@ -92,6 +92,29 @@ test('validates complete saved sheets while retaining draft-compatible types', (
   const blankName = validValues()
   blankName.users[0]!.name = '   '
   assert.equal(usersFormSchema.safeParse(blankName).success, false)
+})
+
+test('blocks missing names and missing or negative salaries in inline editors', () => {
+  const row = createMockUsers()[0]!
+  const name = USER_BINDINGS[0]!.parse!
+  const editName = (input: string) => name({
+    input,
+    row,
+    address: { rowId: row.id, columnId: 'name' },
+    source: 'edit',
+  })
+  const editSalary = (input: string) => SALARY_PARSER({ ...rowContext(row, input), source: 'edit' })
+
+  assert.deepEqual(editName(''), { ok: false, message: 'Nome é obrigatório.' })
+  assert.deepEqual(editName('   '), { ok: false, message: 'Nome é obrigatório.' })
+  assert.deepEqual(editName('Nome novo'), { ok: true, value: 'Nome novo' })
+  assert.deepEqual(editSalary(''), { ok: false, message: 'Salário mensal é obrigatório.' })
+  assert.deepEqual(editSalary('-100,00'), { ok: false, message: 'Informe um salário válido maior ou igual a zero.' })
+  assert.equal(editSalary('12,,30').ok, false)
+  assert.deepEqual(editSalary('0,00'), { ok: true, value: 0 })
+  assert.deepEqual(editSalary('5.420,50'), { ok: true, value: 5420.5 })
+  assert.equal(SALARY_PARSER.locale, 'pt-BR')
+  assert.deepEqual(SALARY_PARSER(rowContext(row, '-100,00')), { ok: true, value: -100 })
 })
 
 test('exposes stable immutable bindings with localized numeric parsing', () => {
@@ -183,4 +206,35 @@ test('RHF validation subscribers receive fresh snapshots for touched notificatio
   assert.ok(snapshots.length >= 2)
   assert.notEqual(snapshots.at(-2), snapshots.at(-1))
   assert.deepEqual((snapshots.at(-1)?.touchedFields as { users?: Array<{ name?: boolean }> }).users?.[0]?.name, true)
+})
+
+test('ignores out-of-order validation and repeated values across data versions', async () => {
+  const values = validValues()
+  values.users[0].name = ''
+  const pending: (() => void)[] = []
+  let version = 0
+  const validate = createUserValidator(async (checked) => {
+    await new Promise<void>((resolve) => pending.push(resolve))
+    return {
+      values: {},
+      errors: { users: [{ name: { type: 'required', message: checked.users[0].name || 'Nome é obrigatório.' } }] },
+    }
+  }, () => version)
+
+  const first = validate.check(cloneUsers(values))
+  const second = validate.check(cloneUsers(values))
+  pending[1]()
+  const current = await second
+  assert.equal(current?.checked.get(values.users[0].id)?.name?.acceptedValue, '')
+  pending[0]()
+  assert.equal(await first, null)
+
+  const beforeRepeatedValue = validate.check(cloneUsers(values))
+  version += 1
+  values.users[0].name = 'Nome corrigido'
+  version += 1
+  values.users[0].name = ''
+  pending[2]()
+  assert.equal(await beforeRepeatedValue, null)
+  assert.equal(current !== null && validate.isCurrent(current), false)
 })

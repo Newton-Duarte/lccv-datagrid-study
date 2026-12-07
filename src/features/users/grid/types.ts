@@ -1,13 +1,17 @@
 import type { UseFormReturn } from 'react-hook-form'
-import type { UsersFormValues } from '../types.ts'
+import type { SpreadsheetBinding, SpreadsheetOptions } from 'sbwb-ds-v2-aggrid'
+import type { UserField, UserRecord, UsersFormValues } from '../types.ts'
+
+type UserSpreadsheet = SpreadsheetBinding<UserRecord>
 
 export type UserGridControls = {
-  /** Returns false when the active editor was unchanged or rejected, and true when no editor was active. */
-  finishEditing(): Promise<boolean>
-  cancelEditing(): void
-  synchronizeExternalData(): void
+  editor: UserSpreadsheet['editor']
+  finishEditing: UserSpreadsheet['controller']['finishEditing']
+  cancelEditing: UserSpreadsheet['controller']['cancelEditing']
+  registerEditorAction: UserSpreadsheet['registerEditorAction']
+  synchronizeExternalData(resetView?: boolean): void
   revealNewRow(rowId: string): boolean
-  focusFirstError(): void
+  focusFirstError(errors: readonly { rowId: string; field: UserField }[]): void
 }
 
 export type UserFeedback = {
@@ -17,8 +21,9 @@ export type UserFeedback = {
 
 export type UserGridProps = {
   form: UseFormReturn<UsersFormValues>
-  showAllErrors: boolean
+  dataVersion: { get(): number; set(version: number): void }
+  getCellValidation: NonNullable<SpreadsheetOptions<UserRecord>['getCellValidation']>
+  onRowsCommitted(): void
   onReady(controls: UserGridControls | null): void
   onFeedback(feedback: UserFeedback): void
-  onPendingDraftChange(changed: boolean): void
 }

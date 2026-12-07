@@ -71,7 +71,7 @@ export const AppSelect = forwardRef<HTMLButtonElement, AppSelectProps>(function 
       </SelectTrigger>
       <SelectContent {...contentProps} ref={contentRef}>
         {options.filter((option) => option.value !== '').map((option) => (
-          <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
+          <SelectItem key={option.value} value={option.value} disabled={option.disabled} data-option-value={option.value}>
             {option.label}
           </SelectItem>
         ))}

@@ -1,6 +1,7 @@
 import { Save, Undo } from 'sbwb-icons'
 import { Button, Text } from '@sbwb-design-system/ui-core'
-import type { ReactElement } from 'react'
+import { useId } from 'react'
+import type { ReactElement, Ref } from 'react'
 import type { UserFeedback } from '../grid/types.ts'
 
 export type UsersFooterProps = {
@@ -10,6 +11,8 @@ export type UsersFooterProps = {
   feedback: UserFeedback | null
   onSave(): Promise<void>
   onDiscard(): void
+  saveRef: Ref<HTMLButtonElement>
+  discardRef: Ref<HTMLButtonElement>
 }
 
 const feedbackClass = (kind: UserFeedback['kind'] | undefined): string => {
@@ -26,9 +29,11 @@ export function UsersFooter({
   feedback,
   onSave,
   onDiscard,
+  saveRef,
+  discardRef,
 }: UsersFooterProps): ReactElement {
   const disabled = !hasPendingWork || busy
-  const saveDescriptionId = 'users-save-description'
+  const saveDescriptionId = useId()
   return (
     <footer className="users-footer">
       <div className="users-footer-main">
@@ -44,12 +49,20 @@ export function UsersFooter({
         </div>
       </div>
       <div className="users-footer-actions">
-        <Button type="button" variant="outline" colorScheme="gray" disabled={disabled} onClick={onDiscard}>
+        <Button
+          ref={discardRef}
+          type="button"
+          variant="outline"
+          colorScheme="gray"
+          disabled={disabled}
+          onClick={onDiscard}
+        >
           <Undo size={17} aria-hidden="true" />
           Descartar
         </Button>
         {isDirty ? <span id={saveDescriptionId} className="sw:sr-only">Há alterações não salvas.</span> : null}
         <Button
+          ref={saveRef}
           type="button"
           disabled={disabled}
           onClick={() => void onSave()}

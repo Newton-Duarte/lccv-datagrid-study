@@ -31,6 +31,7 @@ export type AppDatePickerProps = {
   placeholder?: string
   onDraftChange?(raw: string, parsed: DateInputResult): void
   onCalendarSelect?(value: string): void
+  inputDraft?: string
   density?: 'default' | 'cell'
   disabled?: boolean
   minDate?: string
@@ -80,6 +81,7 @@ export const AppDatePicker = forwardRef<HTMLInputElement, AppDatePickerProps>(fu
     placeholder = 'DD/MM/AAAA',
     onDraftChange,
     onCalendarSelect,
+    inputDraft,
     density = 'default',
     disabled = false,
     minDate = '',
@@ -97,7 +99,7 @@ export const AppDatePicker = forwardRef<HTMLInputElement, AppDatePickerProps>(fu
 ): ReactElement {
   const minimumDate = useMemo(() => dateFromIso(minDate), [minDate])
   const maximumDate = useMemo(() => dateFromIso(maxDate), [maxDate])
-  const inputKey = value === '' ? 'empty' : 'filled'
+  const inputKey = inputDraft !== undefined ? 'draft' : value === '' ? 'empty' : 'filled'
   const inputNodeRef = useRef<HTMLInputElement | null>(null)
   const inputGroupRef = useRef<HTMLDivElement | null>(null)
   const internalContentRef = useRef<HTMLDivElement | null>(null)
@@ -130,7 +132,7 @@ export const AppDatePicker = forwardRef<HTMLInputElement, AppDatePickerProps>(fu
 
   const reconcileInput = useCallback((force = false): void => {
     const input = inputNodeRef.current
-    if (input === null) return
+    if (input === null || inputDraft !== undefined) return
 
     const acceptedDisplay = formatDateBR(acceptedValueRef.current)
     if (input.value === acceptedDisplay) {
@@ -147,7 +149,7 @@ export const AppDatePicker = forwardRef<HTMLInputElement, AppDatePickerProps>(fu
 
     reconciliationPendingRef.current = true
     setReconciliationVersion((version) => version + 1)
-  }, [effectiveContentRef])
+  }, [effectiveContentRef, inputDraft])
 
   const scheduleReconciliation = useCallback((): void => {
     queueMicrotask(reconcileInput)
@@ -182,7 +184,7 @@ export const AppDatePicker = forwardRef<HTMLInputElement, AppDatePickerProps>(fu
       }
       : syntax
     onDraftChange?.(raw, parsed)
-    if (parsed.ok) {
+    if (parsed.ok && (inputDraft === undefined || !(event.nativeEvent as InputEvent).isComposing)) {
       onValueChange(parsed.value)
     }
     inputProps?.onChange?.(event)
@@ -258,6 +260,7 @@ export const AppDatePicker = forwardRef<HTMLInputElement, AppDatePickerProps>(fu
         <DatePickerInput
           {...inputProps}
           ref={setInputRef}
+          {...(inputDraft === undefined ? {} : { value: inputDraft })}
           aria-label={ariaLabel}
           placeholder={inputProps?.placeholder ?? placeholder}
           disabled={disabled}

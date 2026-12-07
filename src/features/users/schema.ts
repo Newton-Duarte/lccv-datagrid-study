@@ -1,12 +1,12 @@
 import { z } from 'zod'
-import { USER_ROLES } from './constants.ts'
+import { USER_ROLES, USER_VALIDATION_MESSAGES } from './constants.ts'
 import type { UserRecord, UsersFormValues } from './types.ts'
 import { isValidIsoDate, getTodayIsoDate } from '../../utils/date.ts'
 
 const userSchema: z.ZodType<UserRecord, UserRecord> = z.object({
   id: z.string().min(1, 'Identificador do usuário é obrigatório.'),
   name: z.string().refine((value) => value.trim().length > 0, {
-    message: 'Nome é obrigatório.',
+    message: USER_VALIDATION_MESSAGES.nameRequired,
   }),
   role: z
     .union([z.enum(USER_ROLES), z.literal('')])
@@ -22,11 +22,11 @@ const userSchema: z.ZodType<UserRecord, UserRecord> = z.object({
   salary: z
     .number()
     .refine((value) => Number.isFinite(value) && value >= 0, {
-      message: 'Informe um salário válido maior ou igual a zero.',
+      message: USER_VALIDATION_MESSAGES.salaryNonnegative,
     })
     .nullable()
     .refine((value) => value !== null, {
-      message: 'Salário mensal é obrigatório.',
+      message: USER_VALIDATION_MESSAGES.salaryRequired,
     }),
 })
 
