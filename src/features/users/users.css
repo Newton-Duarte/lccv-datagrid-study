@@ -127,9 +127,18 @@
 }
 
 .user-editor-cell {
+  --ag-cell-editing-border: 2px solid var(--ag-accent-color);
   --ag-input-focus-shadow: none;
   --ag-input-focus-border: none;
   --ag-input-border-radius: 0;
+}
+
+.user-grid-host[data-draft-feedback='pending'] .user-editor-cell:has(input, .user-role-editor) {
+  --ag-invalid-color: var(--ag-accent-color);
+}
+
+.user-grid-host[data-draft-feedback='pending'] .user-editor-cell input {
+  --ag-invalid-color: transparent;
 }
 
 .user-role-editor .app-select__trigger--cell:focus-visible,

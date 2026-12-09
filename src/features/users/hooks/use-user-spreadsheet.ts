@@ -19,6 +19,7 @@ export function useUserSpreadsheet({
   const pendingRevealRef = useRef<string | null>(null)
   const pendingFocusRef = useRef<{ rowId: string; columnId: UserField } | null>(null)
   const [acknowledgment, setAcknowledgment] = useState<DataAcknowledgment>()
+  const [showDraftError, setShowDraftError] = useState(false)
   const [data] = useState(() => createImmutableDataAdapter<UserRecord>({
     getSnapshot: () => ({ version: dataVersion.get(), rows: cloneUserRows(form.getValues('users')) }),
     getRowId: (row) => row.id,
@@ -151,23 +152,28 @@ export function useUserSpreadsheet({
 
   useEffect(() => {
     let frame: number | undefined
-    let hasNativeErrors = false
+    let rejectedSession: string | undefined
     const unsubscribe = editor.subscribe(() => {
       const snapshot = editor.getSnapshot()
       if (snapshot.status === 'idle') {
-        hasNativeErrors = false
+        rejectedSession = undefined
+        setShowDraftError(false)
         return
       }
-      if (frame !== undefined || snapshot.isComposing || (!hasNativeErrors && snapshot.issues.length === 0)) return
+      if (snapshot.lastAttempt?.status === 'rejected' && snapshot.lastAttempt.sessionId === snapshot.sessionId) {
+        rejectedSession = snapshot.sessionId
+      }
+      setShowDraftError(snapshot.sessionId === rejectedSession)
+      if (snapshot.sessionId !== rejectedSession || frame !== undefined || snapshot.isComposing) return
 
-      // Let the mounted editor register its validation callbacks before
-      // asking AG Grid to refresh its native editing border.
+      // After a rejected completion, refresh the native border as the user corrects the draft.
       frame = requestAnimationFrame(() => {
         frame = undefined
         const current = editor.getSnapshot()
         const api = apiRef.current
-        if (current.status === 'editing' && !current.isComposing && api !== null && !api.isDestroyed()) {
-          hasNativeErrors = (api.validateEdit()?.length ?? 0) > 0
+        if (current.status === 'editing' && current.sessionId === rejectedSession
+          && !current.isComposing && api !== null && !api.isDestroyed()) {
+          api.validateEdit()
         }
       })
     })
@@ -203,5 +209,5 @@ export function useUserSpreadsheet({
     return () => onReady(null)
   }, [controller, editor, focusFirstError, onReady, registerEditorAction, revealNewRow, synchronizeExternalData])
 
-  return { hostRef, gridProps: composedGridProps }
+  return { hostRef, gridProps: composedGridProps, showDraftError }
 }
